@@ -4,6 +4,7 @@
 #pragma once
 
 #include <chrono>
+#include <cstdlib>
 #include <iostream>
 #include <merklecpp.h>
 #include <vector>
@@ -34,6 +35,12 @@ inline std::vector<merkle::HashT<SIZE>> make_hashesT(
       ;
   }
   return hashes;
+}
+
+inline size_t random_count(size_t scale)
+{
+  const double fraction = std::rand() / static_cast<double>(RAND_MAX);
+  return static_cast<size_t>(1 + (fraction * static_cast<double>(scale)));
 }
 
 inline size_t random_index(merkle::Tree& mt)

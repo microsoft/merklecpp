@@ -1140,6 +1140,8 @@ namespace merkle // NOLINT(modernize-concat-nested-namespaces)
       /// @param index The subtree index at that height
       /// @param out Set to the subtree root on success
       /// @return Whether the complete, balanced subtree could be resolved
+      // This pure virtual declaration has no body to instantiate.
+      // NOLINTNEXTLINE(portability-template-virtual-member-function)
       virtual bool subtree_root(
         uint8_t level, uint64_t index, Hash& out) const = 0;
 
@@ -1208,6 +1210,8 @@ namespace merkle // NOLINT(modernize-concat-nested-namespaces)
     protected:
       // NOLINTNEXTLINE(cppcoreguidelines-avoid-const-or-ref-data-members)
       const Store& store;
+      // The initializer needs the constructor argument, not the member itself.
+      // NOLINTNEXTLINE(cppcoreguidelines-use-default-member-init,modernize-use-default-member-init)
       uint64_t available_size; // full-tile prefix length (a multiple of WIDTH)
 
       /// @brief Combines the @p span entries at @p off of @p tile into a root.
@@ -1263,7 +1267,7 @@ namespace merkle // NOLINT(modernize-concat-nested-namespaces)
         Hash lo;
         Hash hi;
         resolve((uint8_t)(level - 1), index * 2, lo);
-        resolve((uint8_t)(level - 1), index * 2 + 1, hi);
+        resolve((uint8_t)(level - 1), (index * 2) + 1, hi);
         HASH_FUNCTION(lo, hi, out);
       }
 
@@ -1981,10 +1985,7 @@ namespace merkle // NOLINT(modernize-concat-nested-namespaces)
             "TiledTree::flush_up_to: tile prefix does not overlap the "
             "resident tree");
         }
-        if (covered > sealed_size)
-        {
-          sealed_size = covered;
-        }
+        sealed_size = std::max(sealed_size, covered);
 
         stats =
           writer.write_up_to(leaf_count, [this](uint64_t i) -> const Hash& {
@@ -2443,10 +2444,7 @@ namespace merkle // NOLINT(modernize-concat-nested-namespaces)
             n, collect(n * TILE_WIDTH, TILE_WIDTH, entry_at));
           stats.full_written++;
         }
-        if (full > next_full)
-        {
-          next_full = full;
-        }
+        next_full = std::max(next_full, full);
         return stats;
       }
 

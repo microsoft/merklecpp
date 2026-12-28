@@ -25,7 +25,7 @@ template <
     const merkle::HashT<32>& l,
     const merkle::HashT<32>& r,
     merkle::HashT<32>& out)>
-void compare_roots(
+static void compare_roots(
   merkle::TreeT<32, HF1>& mt1, merkle::TreeT<32, HF2>& mt2, const char* name)
 {
   auto mt1_root = mt1.root();
@@ -43,7 +43,7 @@ void compare_roots(
   }
 }
 
-void compare_sha256_hashes()
+static void compare_sha256_hashes()
 {
 #ifndef NDEBUG
   const size_t num_trees = 1024;
@@ -98,7 +98,7 @@ void compare_sha256_hashes()
 }
 
 template <typename T>
-void bench(
+static void bench(
   const std::vector<merkle::Hash>& hashes,
   const std::string& name,
   size_t root_interval)
@@ -128,7 +128,7 @@ void bench(
 }
 
 template <typename T, size_t HASH_SIZE>
-void benchT(
+static void benchT(
   const std::vector<merkle::HashT<HASH_SIZE>>& hashes,
   const std::string& name,
   size_t root_interval)

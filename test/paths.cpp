@@ -37,8 +37,8 @@ int main()
     for (size_t l = 0; l < num_trees && !timed_out(timeout, test_start_time);
          l++)
     {
-      const auto num_leaves = static_cast<size_t>(1 + (std::rand() / (double)RAND_MAX) * max_num_leaves);
-      const auto num_paths = static_cast<size_t>(1 + (std::rand() / (double)RAND_MAX) * max_num_paths);
+      const auto num_leaves = random_count(max_num_leaves);
+      const auto num_paths = random_count(max_num_paths);
 
       total_leaves += num_leaves;
       total_paths += num_paths;

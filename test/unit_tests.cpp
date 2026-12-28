@@ -328,7 +328,7 @@ TEST_CASE("TreeT rejects invalid serialised leaf data")
   std::vector<uint8_t> unrepresentable_tree_size;
   merkle::serialise_uint64_t(1, unrepresentable_tree_size);
   merkle::serialise_uint64_t(
-    std::numeric_limits<size_t>::max() / 2 + 1, unrepresentable_tree_size);
+    (std::numeric_limits<size_t>::max() / 2) + 1, unrepresentable_tree_size);
   REQUIRE_THROWS_WITH_AS(
     (void)merkle::Tree(unrepresentable_tree_size),
     "serialised tree exceeds platform limits",
@@ -348,7 +348,7 @@ TEST_CASE("TreeT rejects invalid serialised leaf data")
   merkle::serialise_uint64_t(1, truncated_flushed_hashes);
   merkle::serialise_uint64_t(3, truncated_flushed_hashes);
   truncated_flushed_hashes.resize(
-    truncated_flushed_hashes.size() + 2 * merkle::Hash::size_bytes);
+    truncated_flushed_hashes.size() + (2 * merkle::Hash::size_bytes));
   REQUIRE_THROWS_WITH_AS(
     (void)merkle::Tree(truncated_flushed_hashes),
     "not enough bytes",
@@ -364,11 +364,11 @@ TEST_CASE("TreeT deserialises flushed counts beyond signed shift width")
     std::vector<uint8_t> bytes;
     merkle::serialise_uint64_t(1, bytes);
     merkle::serialise_uint64_t(num_flushed, bytes);
-    bytes.resize(bytes.size() + 2 * merkle::Hash::size_bytes);
+    bytes.resize(bytes.size() + (2 * merkle::Hash::size_bytes));
 
     merkle::Tree tree(bytes);
     REQUIRE(tree.num_leaves() == num_flushed + 1);
-    REQUIRE(tree.size() == 2 * num_flushed + 1);
+    REQUIRE(tree.size() == (2 * num_flushed) + 1);
   }
 }
 
