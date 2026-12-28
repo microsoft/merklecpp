@@ -53,7 +53,7 @@ namespace merkle
   static inline uint32_t convert_endianness(uint32_t n)
   {
     const uint32_t sz = sizeof(uint32_t);
-#if defined(htobe32)
+#ifdef htobe32
     // If htobe32 happens to be a macro, use it.
     return htobe32(n);
 #elif defined(__LITTLE_ENDIAN__) || defined(__LITTLE_ENDIAN)
@@ -167,7 +167,7 @@ namespace merkle
         uint8_t low = 0;
         if (
           !decode_hex_digit(s[2 * i], high) ||
-          !decode_hex_digit(s[2 * i + 1], low))
+          !decode_hex_digit(s[(2 * i) + 1], low))
         {
           throw std::runtime_error("invalid hash string");
         }
@@ -329,6 +329,8 @@ namespace merkle
   {
   public:
     /// @brief Path direction
+    // Keep the public PathT::PATH_LEFT and PathT::PATH_RIGHT enumerators.
+    // NOLINTNEXTLINE(cppcoreguidelines-use-enum-class)
     using Direction = enum { PATH_LEFT, PATH_RIGHT };
 
     /// @brief Path element
@@ -489,13 +491,11 @@ namespace merkle
     /// @brief The size of the serialised path in number of bytes
     [[nodiscard]] size_t serialised_size() const
     {
+      constexpr size_t element_size = sizeof(Element::hash) + sizeof(uint8_t);
       return sizeof(_leaf) + sizeof(uint64_t) + // leaf index
         sizeof(uint64_t) + // max index
         sizeof(uint64_t) + // number of elements
-        elements.size() *
-        (sizeof(Element::hash) + // hash
-         sizeof(uint8_t) // direction
-        );
+        (elements.size() * element_size);
     }
 
     /// @brief Index of the leaf of the path
@@ -692,7 +692,9 @@ namespace merkle
           min_index,
           max_index,
           indent + 1);
-        if (leaf_nodes && r->size == 1 && !r->left && !r->right)
+        if (
+          leaf_nodes && r->size == 1 && r->left == nullptr &&
+          r->right == nullptr)
         {
           if (*num_flushed == 0)
           {
@@ -711,10 +713,11 @@ namespace merkle
       /// construction are violated.
       bool invariant()
       {
-        bool c1 = (left && right) || (!left && !right);
-        bool c2 = !left || !right || (size == left->size + right->size + 1);
-        bool cl = !left || left->invariant();
-        bool cr = !right || right->invariant();
+        bool c1 = (left == nullptr) == (right == nullptr);
+        bool c2 = left == nullptr || right == nullptr ||
+          size == left->size + right->size + 1;
+        bool cl = left == nullptr || left->invariant();
+        bool cr = right == nullptr || right->invariant();
         bool ch = height <= sizeof(size) * 8;
         bool const r = c1 && c2 && cl && cr && ch;
         return r;
@@ -1253,7 +1256,7 @@ namespace merkle
                          << (unsigned)cur_a->height << "/"
                          << (go_right_a ? "R" : "L") << ")" << std::endl;);
 
-        if (!fork_node && go_right_i != go_right_a)
+        if (fork_node == nullptr && go_right_i != go_right_a)
         {
           assert(cur_i == cur_a);
           assert(!go_right_i && go_right_a);
@@ -1264,7 +1267,7 @@ namespace merkle
           fork_node = cur_i;
         }
 
-        if (!fork_node)
+        if (fork_node == nullptr)
         {
           // Still on the path to the fork
           assert(cur_i == cur_a);
@@ -1420,7 +1423,7 @@ namespace merkle
       compute_root();
 
       const uint8_t target_height = level + 1;
-      if (!_root || _root->height < target_height)
+      if (_root == nullptr || _root->height < target_height)
       {
         return std::nullopt;
       }
@@ -1433,7 +1436,7 @@ namespace merkle
         if (cur->height == height)
         {
           Node* next = go_right ? cur->right : cur->left;
-          if (!next)
+          if (next == nullptr)
           {
             return std::nullopt; // conflated/flushed: not resident
           }
@@ -1569,7 +1572,7 @@ namespace merkle
 
       // A binary tree has 2 * leaves - 1 nodes, which must fit in Node::size.
       constexpr size_t max_num_leaves =
-        std::numeric_limits<size_t>::max() / 2 + 1;
+        (std::numeric_limits<size_t>::max() / 2) + 1;
       if (
         deserialised_num_flushed > max_num_leaves ||
         num_leaf_nodes > max_num_leaves - deserialised_num_flushed)
@@ -1759,7 +1762,7 @@ namespace merkle
       }
 
       return sizeof(leaf_nodes.size()) + sizeof(num_flushed) +
-        leaf_nodes.size() * sizeof(Hash) + num_extras * sizeof(Hash);
+        (leaf_nodes.size() * sizeof(Hash)) + (num_extras * sizeof(Hash));
     }
 
     /// @brief The number of bytes required to serialise a segment of the tree
@@ -1780,7 +1783,7 @@ namespace merkle
       });
 
       return sizeof(leaf_nodes.size()) + sizeof(num_flushed) +
-        (to - from + 1) * sizeof(Hash) + num_extras * sizeof(Hash);
+        ((to - from + 1) * sizeof(Hash)) + (num_extras * sizeof(Hash));
     }
 
     /// @brief Structure to hold statistical information
@@ -1841,7 +1844,7 @@ namespace merkle
         return stream.str();
       }
 
-      if (!_root)
+      if (_root == nullptr)
       {
         stream << "No root." << '\n';
       }
@@ -2029,11 +2032,10 @@ namespace merkle
     void compute_root()
     {
       insert_leaves(true);
-      if (num_leaves() == 0)
+      if (_root == nullptr)
       {
         throw std::runtime_error("empty tree does not have a root");
       }
-      assert(_root);
       assert(_root->invariant());
       if (_root->dirty)
       {
@@ -2148,7 +2150,7 @@ namespace merkle
         MERKLECPP_TOUT << " - insert_leaf "
                        << n->hash.to_string(TRACE_HASH_SIZE) << std::endl;);
       leaf_nodes.push_back(n);
-      if (insertion_stack.empty() && !root)
+      if (insertion_stack.empty() && root == nullptr)
       {
         root = n;
       }
@@ -2274,10 +2276,11 @@ namespace merkle
     {
       for (size_t i = 0; i < state.size(); ++i)
       {
-        out.bytes[i * 4] = static_cast<uint8_t>(state[i] >> 24);
-        out.bytes[i * 4 + 1] = static_cast<uint8_t>(state[i] >> 16);
-        out.bytes[i * 4 + 2] = static_cast<uint8_t>(state[i] >> 8);
-        out.bytes[i * 4 + 3] = static_cast<uint8_t>(state[i]);
+        const size_t offset = i * 4;
+        out.bytes[offset] = static_cast<uint8_t>(state[i] >> 24);
+        out.bytes[offset + 1] = static_cast<uint8_t>(state[i] >> 16);
+        out.bytes[offset + 2] = static_cast<uint8_t>(state[i] >> 8);
+        out.bytes[offset + 3] = static_cast<uint8_t>(state[i]);
       }
     }
   }

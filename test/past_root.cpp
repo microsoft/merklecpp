@@ -80,7 +80,7 @@ int main()
          k++)
     {
       std::map<size_t, merkle::Hash> past_roots;
-      const auto num_leaves = static_cast<size_t>(1 + (std::rand() / (double)RAND_MAX) * max_num_leaves);
+      const auto num_leaves = random_count(max_num_leaves);
       total_leaves += num_leaves;
       auto hashes = make_hashes(num_leaves);
 

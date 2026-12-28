@@ -12,7 +12,7 @@ on:
 jobs:
   analyze:
     name: Analyze
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     permissions:
       actions: read
       contents: read
@@ -43,6 +43,8 @@ jobs:
 
     - name: Configure merklecpp
       working-directory: ${{github.workspace}}/build
+      env:
+        CXX: clang++-21
       run: cmake -DCMAKE_BUILD_TYPE=Debug -DLONG_TESTS=ON $GITHUB_WORKSPACE
 
     - name: Build merklecpp

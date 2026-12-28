@@ -19,10 +19,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Keep clang-tidy on 18 until the codebase is ready for LLVM 21.
-        os: [ubuntu-24.04]
+        os: [ubuntu-26.04]
         build_type: [Debug, Release]
-        compiler: [g++, clang++]
+        compiler: [g++, clang++-21]
         openssl: ['OFF', 'ON']
         include:
           - os: windows-latest
@@ -38,7 +37,7 @@ jobs:
     - name: Install packages
       run: |
         sudo apt-get update
-        sudo apt-get -y install clang clang-tidy
+        sudo apt-get -y install clang-21 clang-tidy-21
       if: runner.os == 'Linux'
 
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -65,7 +64,7 @@ jobs:
 
         fuzzing=OFF
         if [ "${{ matrix.build_type }}" == "Debug" ] \
-          && [ "${{ matrix.compiler }}" == "clang++" ] \
+          && [ "${{ matrix.compiler }}" == "clang++-21" ] \
           && [ "${{ matrix.openssl }}" == "OFF" ]; then
           fuzzing=ON
         fi
@@ -75,6 +74,7 @@ jobs:
           linux_options=(
             "-DCMAKE_CXX_COMPILER=${{ matrix.compiler }}"
             -DCLANG_TIDY=ON
+            "-DCLANG_TIDY_PROGRAM=$(command -v clang-tidy-21)"
             -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
           )
         fi
@@ -95,9 +95,9 @@ jobs:
       if: runner.os == 'Linux'
       shell: bash
       run: |
-        clang-tidy merklecpp.h -p build/${{ matrix.build_type }} --warnings-as-errors='*'
-        clang-tidy merklecpp_tiles.h -p build/${{ matrix.build_type }} --warnings-as-errors='*'
-        clang-tidy merklecpp_pal.h -p build/${{ matrix.build_type }} --warnings-as-errors='*'
+        clang-tidy-21 merklecpp.h -p build/${{ matrix.build_type }} --warnings-as-errors='*'
+        clang-tidy-21 merklecpp_tiles.h -p build/${{ matrix.build_type }} --warnings-as-errors='*'
+        clang-tidy-21 merklecpp_pal.h -p build/${{ matrix.build_type }} --warnings-as-errors='*'
 
     - name: Test
       working-directory: ${{github.workspace}}/build/${{ matrix.build_type }}

@@ -382,12 +382,7 @@ static std::vector<Scenario> read_scenarios(const fs::path& directory)
     throw std::runtime_error(
       "scenario directory is empty: " + directory.string());
   }
-  std::sort(
-    scenarios.begin(),
-    scenarios.end(),
-    [](const Scenario& left, const Scenario& right) {
-      return left.order < right.order;
-    });
+  std::ranges::sort(scenarios, {}, &Scenario::order);
   for (size_t index = 0; index < scenarios.size(); index++)
   {
     if (scenarios[index].order != index + 1)

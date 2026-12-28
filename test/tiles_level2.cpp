@@ -74,7 +74,8 @@ int main()
 
     // 65536 full L0 tiles + 256 full L1 tiles + 1 full L2 tile.
     expect(
-      stats.full_written == (uint64_t)TILE_WIDTH * TILE_WIDTH + TILE_WIDTH + 1,
+      stats.full_written ==
+        ((uint64_t)TILE_WIDTH * TILE_WIDTH) + TILE_WIDTH + 1,
       "level2: tile counts");
     expect(store.has_full_tile(2, 0), "level2: L2 tile present");
     expect(!store.has_full_tile(2, 1), "level2: no second L2 tile");
