@@ -19,7 +19,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
+        # Keep clang-tidy on 18 until the codebase is ready for LLVM 21.
+        os: [ubuntu-24.04]
         build_type: [Debug, Release]
         compiler: [g++, clang++]
         openssl: ['OFF', 'ON']
@@ -38,7 +39,7 @@ jobs:
       run: |
         sudo apt-get update
         sudo apt-get -y install clang clang-tidy
-      if: matrix.os == 'ubuntu-latest'
+      if: runner.os == 'Linux'
 
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
@@ -91,7 +92,7 @@ jobs:
       run: cmake --build . --config ${{ matrix.build_type }}
 
     - name: Clang-Tidy Header
-      if: matrix.os == 'ubuntu-latest'
+      if: runner.os == 'Linux'
       shell: bash
       run: |
         clang-tidy merklecpp.h -p build/${{ matrix.build_type }} --warnings-as-errors='*'
